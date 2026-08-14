@@ -251,13 +251,31 @@
       toggleOwned(pkg.id);
     });
 
+    // Construído via createElement/textContent (não innerHTML) porque priceInfo.text vem
+    // formatado pela Steam API (via server.py) — texto externo não deve virar HTML sem escape.
     const name = document.createElement("span");
     name.className = "package-name";
+    name.appendChild(document.createTextNode(pkg.name));
+
+    const typeSpan = document.createElement("span");
+    typeSpan.className = "package-type";
+    typeSpan.textContent = `${t().typeLabels[pkg.type] || pkg.type} · ${(lordsByPackage[pkg.id] || []).length} lords`;
+    name.appendChild(typeSpan);
+
     const priceInfo = pkg.appId ? formatPrice(pkg) : null;
-    const priceHtml = priceInfo
-      ? `<span class="package-price${priceInfo.discounted ? " discounted" : ""}">${priceInfo.text}${priceInfo.perLord ? ` <span class="package-per-lord">(${priceInfo.perLord})</span>` : ""}</span>`
-      : "";
-    name.innerHTML = `${pkg.name}<span class="package-type">${t().typeLabels[pkg.type] || pkg.type} · ${(lordsByPackage[pkg.id] || []).length} lords</span>${priceHtml}`;
+    if (priceInfo) {
+      const priceSpan = document.createElement("span");
+      priceSpan.className = priceInfo.discounted ? "package-price discounted" : "package-price";
+      priceSpan.appendChild(document.createTextNode(priceInfo.text));
+      if (priceInfo.perLord) {
+        priceSpan.appendChild(document.createTextNode(" "));
+        const perLordSpan = document.createElement("span");
+        perLordSpan.className = "package-per-lord";
+        perLordSpan.textContent = `(${priceInfo.perLord})`;
+        priceSpan.appendChild(perLordSpan);
+      }
+      name.appendChild(priceSpan);
+    }
 
     const badge = document.createElement("span");
     const isOwned = owned.has(pkg.id);
